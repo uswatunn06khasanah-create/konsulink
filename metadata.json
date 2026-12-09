@@ -1,0 +1,6 @@
+{
+  "name": "KONSULINK",
+  "description": "Sistem Informasi Jadwal Bimbingan dan Konsultasi — Hubungkan Jadwal, Mudahkan Bimbingan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
