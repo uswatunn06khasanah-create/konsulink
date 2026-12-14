@@ -71,7 +71,7 @@ export function BookingFormView() {
     e.preventDefault();
     setError(null);
     if (!selectedAdvisor) {
-      setError('Silakan pilih dosen atau guru pembimbing.');
+      setError('Silakan pilih dosen pembimbing.');
       return;
     }
     const res = createConsultation({
@@ -114,26 +114,26 @@ export function BookingFormView() {
             </div>
           )}
 
-          {/* Identitas Mahasiswa/Siswa (Otomatis dari Akun) */}
+          {/* Identitas Mahasiswa (Otomatis dari Akun) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-[#FAF9FC] border border-[#ECE7F5]">
             <div>
               <label className="block text-xs font-medium text-[#5E5773]">
-                Nama Lengkap Mahasiswa / Siswa
+                Nama Lengkap Mahasiswa
               </label>
               <p className="text-sm font-semibold text-[#1F1B2E] mt-1">{currentUser.name}</p>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#5E5773]">NIM / NIS</label>
+              <label className="block text-xs font-medium text-[#5E5773]">NIM</label>
               <p className="text-sm font-mono tabular-nums font-semibold text-[#1F1B2E] mt-1">
                 {currentUser.identifier}
               </p>
             </div>
           </div>
 
-          {/* 1. Pilih Dosen / Guru Pembimbing */}
+          {/* 1. Pilih Dosen Pembimbing */}
           <div className="space-y-2.5">
             <label className="block text-xs sm:text-sm font-semibold text-[#1F1B2E]">
-              1. Pilih Dosen / Guru Pembimbing *
+              1. Pilih Dosen Pembimbing *
             </label>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {advisors.map((adv) => {

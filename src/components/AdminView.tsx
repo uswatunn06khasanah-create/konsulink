@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   Edit3,
-  LogIn,
   Plus,
   RotateCcw,
   Save,
@@ -23,7 +22,6 @@ export function AdminView() {
     adminUpdateUser,
     adminDeleteUser,
     adminUpdateSettings,
-    switchRoleAsAdmin,
     getNextSuggestedNim,
     resetDemoData,
   } = useKonsulink();
@@ -38,6 +36,7 @@ export function AdminView() {
   const [formDepartment, setFormDepartment] = useState('');
   const [formEmail, setFormEmail] = useState('');
   const [formSpecialization, setFormSpecialization] = useState('');
+  const [formPassword, setFormPassword] = useState('');
   const [userError, setUserError] = useState<string | null>(null);
 
   // Form pengaturan aplikasi
@@ -55,6 +54,7 @@ export function AdminView() {
     setFormDepartment('');
     setFormEmail('');
     setFormSpecialization('');
+    setFormPassword('');
     setUserError(null);
   };
 
@@ -66,6 +66,7 @@ export function AdminView() {
     setFormDepartment(user.department);
     setFormEmail(user.email);
     setFormSpecialization(user.specialization ?? '');
+    setFormPassword('');
     setUserError(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -81,6 +82,7 @@ export function AdminView() {
         department: formDepartment.trim(),
         email: formEmail.trim(),
         specialization: formRole === 'dosen' ? formSpecialization.trim() : undefined,
+        ...(formPassword.trim() ? { password: formPassword.trim() } : {}),
       });
       if (!res.ok && res.error) {
         setUserError(res.error);
@@ -97,6 +99,7 @@ export function AdminView() {
       department: formDepartment,
       email: formEmail,
       specialization: formRole === 'dosen' ? formSpecialization.trim() : undefined,
+      password: formPassword.trim() || undefined,
     });
     if (!res.ok && res.error) {
       setUserError(res.error);
@@ -184,12 +187,11 @@ export function AdminView() {
                   <span>
                     {editingUserId
                       ? 'Edit Data Pengguna'
-                      : 'Tambah Nama Dosen / Guru atau Mahasiswa / Siswa'}
+                      : 'Tambah Nama Dosen atau Mahasiswa'}
                   </span>
                 </h2>
                 <p className="text-xs text-[#5E5773] mt-0.5">
-                  Admin dapat memasukkan data baru, mengedit profil, atau langsung masuk sebagai
-                  akun tersebut.
+                  Admin dapat memasukkan data baru dan mengedit profil pengguna secara aman.
                 </p>
               </div>
               {editingUserId && (
@@ -226,8 +228,8 @@ export function AdminView() {
                     }}
                     className="w-full px-3 py-2.5 text-sm rounded-lg border border-[#E1D7F5] bg-white focus:outline-none focus:border-[#734EC4]"
                   >
-                    <option value="mahasiswa">Mahasiswa / Siswa</option>
-                    <option value="dosen">Dosen / Guru</option>
+                    <option value="mahasiswa">Mahasiswa</option>
+                    <option value="dosen">Dosen</option>
                     <option value="admin">Admin</option>
                   </select>
                 </div>
@@ -250,14 +252,14 @@ export function AdminView() {
 
                 <div>
                   <label className="block text-xs font-medium text-[#1F1B2E] mb-1.5">
-                    {formRole === 'mahasiswa' ? 'NIM / NIS *' : 'NIP / ID *'}
+                    {formRole === 'mahasiswa' ? 'NIM *' : 'NIP / ID *'}
                   </label>
                   <input
                     type="text"
                     required
                     value={formIdentifier}
                     onChange={(e) => setFormIdentifier(e.target.value)}
-                    placeholder={formRole === 'mahasiswa' ? '2530109061_04' : '198801012015041001'}
+                    placeholder={formRole === 'mahasiswa' ? '2530109061_06' : '198801012015041001'}
                     className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums rounded-lg border border-[#E1D7F5] focus:outline-none focus:border-[#734EC4]"
                   />
                 </div>
@@ -266,7 +268,7 @@ export function AdminView() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-[#1F1B2E] mb-1.5">
-                    Prodi / Kelas / Unit *
+                    Program Studi / Unit *
                   </label>
                   <input
                     type="text"
@@ -292,20 +294,41 @@ export function AdminView() {
                 </div>
               </div>
 
-              {formRole === 'dosen' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {formRole === 'dosen' && (
+                  <div>
+                    <label className="block text-xs font-medium text-[#1F1B2E] mb-1.5">
+                      Bidang Keahlian / Topik Bimbingan
+                    </label>
+                    <input
+                      type="text"
+                      value={formSpecialization}
+                      onChange={(e) => setFormSpecialization(e.target.value)}
+                      placeholder="Contoh: Bimbingan Skripsi, Jaringan Komputer & Riset"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#E1D7F5] focus:outline-none focus:border-[#734EC4]"
+                    />
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-xs font-medium text-[#1F1B2E] mb-1.5">
-                    Bidang Keahlian / Topik Bimbingan
+                    {editingUserId
+                      ? 'Ubah / Reset Kata Sandi (Opsional)'
+                      : 'Kata Sandi Awal (Opsional)'}
                   </label>
                   <input
-                    type="text"
-                    value={formSpecialization}
-                    onChange={(e) => setFormSpecialization(e.target.value)}
-                    placeholder="Contoh: Bimbingan Skripsi, Jaringan Komputer & Riset"
+                    type="password"
+                    value={formPassword}
+                    onChange={(e) => setFormPassword(e.target.value)}
+                    placeholder={
+                      editingUserId
+                        ? 'Kosongkan jika sandi tetap'
+                        : 'Minimal 4 karakter (kosongkan untuk sandi standar)'
+                    }
                     className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#E1D7F5] focus:outline-none focus:border-[#734EC4]"
                   />
                 </div>
-              )}
+              </div>
 
               <button
                 type="submit"
@@ -319,11 +342,11 @@ export function AdminView() {
 
           {/* Daftar Dosen & Mahasiswa */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Daftar Dosen / Guru */}
+            {/* Daftar Dosen */}
             <section className="bg-white border border-[#E5DFF2] rounded-xl p-5 space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-[#ECE7F5]">
                 <h3 className="font-display font-bold text-base text-[#1F1B2E]">
-                  Daftar Dosen / Guru ({dosenList.length})
+                  Daftar Dosen ({dosenList.length})
                 </h3>
               </div>
               <div className="divide-y divide-[#ECE7F5]">
@@ -342,14 +365,6 @@ export function AdminView() {
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => switchRoleAsAdmin(dsn.id)}
-                        title="Masuk sebagai dosen ini"
-                        className="p-2 rounded-lg text-[#5D3DA6] bg-[#F3F0FA] hover:bg-[#E9E1F8]"
-                      >
-                        <LogIn className="w-3.5 h-3.5" />
-                      </button>
                       <button
                         type="button"
                         onClick={() => handleStartEdit(dsn)}
@@ -372,11 +387,11 @@ export function AdminView() {
               </div>
             </section>
 
-            {/* Daftar Mahasiswa / Siswa */}
+            {/* Daftar Mahasiswa */}
             <section className="bg-white border border-[#E5DFF2] rounded-xl p-5 space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-[#ECE7F5]">
                 <h3 className="font-display font-bold text-base text-[#1F1B2E]">
-                  Daftar Mahasiswa / Siswa ({mahasiswaList.length})
+                  Daftar Mahasiswa ({mahasiswaList.length})
                 </h3>
               </div>
               <div className="divide-y divide-[#ECE7F5]">
@@ -395,14 +410,6 @@ export function AdminView() {
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => switchRoleAsAdmin(mhs.id)}
-                        title="Masuk sebagai mahasiswa ini"
-                        className="p-2 rounded-lg text-[#5D3DA6] bg-[#F3F0FA] hover:bg-[#E9E1F8]"
-                      >
-                        <LogIn className="w-3.5 h-3.5" />
-                      </button>
                       <button
                         type="button"
                         onClick={() => handleStartEdit(mhs)}
@@ -438,7 +445,7 @@ export function AdminView() {
               <thead>
                 <tr className="border-b border-[#ECE7F5] text-xs font-semibold text-[#5E5773]">
                   <th className="py-3 pr-4">Waktu (WIB)</th>
-                  <th className="py-3 pr-4">Mahasiswa / Siswa</th>
+                  <th className="py-3 pr-4">Mahasiswa</th>
                   <th className="py-3 pr-4">Pembimbing</th>
                   <th className="py-3 pr-4">Topik</th>
                   <th className="py-3">Status</th>
@@ -507,7 +514,7 @@ export function AdminView() {
 
             <div>
               <label className="block text-xs font-medium text-[#1F1B2E] mb-1.5">
-                Nama Institusi / Fakultas / Sekolah
+                Nama Institusi / Fakultas / Kampus
               </label>
               <input
                 type="text"

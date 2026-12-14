@@ -1,7 +1,11 @@
 import { KonsulinkDatabase } from '../types/konsulink';
 import { addDaysToDateString, findNextWorkingDate, getTodayWibString } from '../utils/dateWib';
+import { hashPassword } from '../utils/passwordHash';
+
+export const DEFAULT_USER_PASSWORD = '12345';
 
 export function createInitialDatabase(): KonsulinkDatabase {
+  const defaultHash = hashPassword(DEFAULT_USER_PASSWORD);
   const today = getTodayWibString();
   const nextMonToFri1 = findNextWorkingDate([1, 2, 3, 4, 5], 1);
   const nextMonToFri2 = findNextWorkingDate([1, 2, 3, 4, 5], 2);
@@ -28,6 +32,7 @@ export function createInitialDatabase(): KonsulinkDatabase {
         email: 'nadia.2530109061_01@kampus.ac.id',
         department: 'Sistem Informasi — Semester 5',
         avatarUrl: '/src/assets/images/avatar_mahasiswa_nadia_hijab_1796792627196.jpg',
+        passwordHash: defaultHash,
       },
       {
         id: 'mhs-2',
@@ -36,15 +41,17 @@ export function createInitialDatabase(): KonsulinkDatabase {
         identifier: '2530109061_02',
         email: 'bagas.2530109061_02@kampus.ac.id',
         department: 'Teknik Informatika — Semester 7',
+        passwordHash: defaultHash,
       },
       {
         id: 'mhs-3',
         role: 'mahasiswa',
         name: 'Aulia Azzahra',
         identifier: '2530109061_03',
-        email: 'aulia.2530109061_03@sekolah.sch.id',
-        department: 'Kelas XII IPA 2 (Siswa)',
+        email: 'aulia.2530109061_03@kampus.ac.id',
+        department: 'Teknik Informatika — Semester 5',
         avatarUrl: '/src/assets/images/avatar_mahasiswa_aulia_hijab_1796792628374.jpg',
+        passwordHash: defaultHash,
       },
       {
         id: 'mhs-4',
@@ -54,6 +61,7 @@ export function createInitialDatabase(): KonsulinkDatabase {
         email: 'halwa.2530109061_04@kampus.ac.id',
         department: 'Sistem Informasi — Semester 5',
         avatarUrl: '/src/assets/images/avatar_mahasiswa_halwa_cadar_1796792627527.jpg',
+        passwordHash: defaultHash,
       },
       {
         id: 'mhs-5',
@@ -63,6 +71,7 @@ export function createInitialDatabase(): KonsulinkDatabase {
         email: 'amelia.2530109061_05@kampus.ac.id',
         department: 'Pendidikan Agama & Konseling — Semester 3',
         avatarUrl: '/src/assets/images/avatar_mahasiswa_amelia_hijab_1796792627932.jpg',
+        passwordHash: defaultHash,
       },
       {
         id: 'dsn-1',
@@ -79,6 +88,7 @@ export function createInitialDatabase(): KonsulinkDatabase {
           blockedDates: [],
           meetingLocation: 'Ruang Dosen Gedung B Lt. 2 / Google Meet',
         },
+        passwordHash: defaultHash,
       },
       {
         id: 'dsn-2',
@@ -95,15 +105,16 @@ export function createInitialDatabase(): KonsulinkDatabase {
           blockedDates: [],
           meetingLocation: 'Ruang Konsultasi Lab Informatika Lt. 3',
         },
+        passwordHash: defaultHash,
       },
       {
         id: 'dsn-3',
         role: 'dosen',
         name: 'Ratna Dewi, M.Pd.',
         identifier: '199002142019032004',
-        email: 'ratna.dewi@sekolah.sch.id',
-        department: 'Bimbingan Konseling & Akademik',
-        specialization: 'Konsultasi Akademik Siswa, Pemilihan Jurusan & Wali Kelas',
+        email: 'ratna.dewi@kampus.ac.id',
+        department: 'Prodi Bimbingan Akademik',
+        specialization: 'Konsultasi Akademik Mahasiswa, Perencanaan Studi & Konseling',
         avatarUrl: '/src/assets/images/avatar_dosen_ratna_hijab_1796792380467.jpg',
         availability: {
           activeDays: [1, 2, 3, 4, 5, 6],
@@ -111,6 +122,7 @@ export function createInitialDatabase(): KonsulinkDatabase {
           blockedDates: [],
           meetingLocation: 'Ruang Bimbingan & Konseling Utama',
         },
+        passwordHash: defaultHash,
       },
       {
         id: 'adm-1',
@@ -119,6 +131,7 @@ export function createInitialDatabase(): KonsulinkDatabase {
         identifier: 'ADMIN-01',
         email: 'admin@konsulink.id',
         department: 'Administrator Akademik',
+        passwordHash: defaultHash,
       },
     ],
     consultations: [
@@ -180,8 +193,8 @@ export function createInitialDatabase(): KonsulinkDatabase {
         studentIdentifier: '2530109061_03',
         advisorId: 'dsn-3',
         advisorName: 'Ratna Dewi, M.Pd.',
-        topic: 'Konsultasi Strategi Pemilihan Program Studi SNBP',
-        notes: 'Membawa rekap nilai rapor semester 1 sampai 5.',
+        topic: 'Konsultasi Perencanaan Studi & Peminatan Akademik',
+        notes: 'Membawa transkrip nilai semester 1 sampai 4.',
         date: nextMonToFri1,
         time: '11:00',
         mode: 'Tatap Muka',

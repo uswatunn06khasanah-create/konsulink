@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Calendar, Clock, MapPin, X } from 'lucide-react';
+import { Calendar, Clock, Eye, EyeOff, KeyRound, MapPin, X } from 'lucide-react';
 import { useKonsulink } from '../context/KonsulinkContext';
 import { ConsultationRecord } from '../types/konsulink';
 import { formatJamWib, formatTanggalIndonesia, getTodayWibString } from '../utils/dateWib';
@@ -377,14 +377,14 @@ export function DetailModal({ record, onClose }: DetailModalProps) {
         <div className="mt-4 space-y-3 text-sm">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-lg bg-[#FAF9FC] border border-[#ECE7F5]">
             <div>
-              <p className="text-xs text-[#5E5773]">Mahasiswa / Siswa</p>
+              <p className="text-xs text-[#5E5773]">Mahasiswa</p>
               <p className="font-semibold text-[#1F1B2E]">{record.studentName}</p>
               <p className="text-xs font-mono tabular-nums text-[#5E5773]">
                 {record.studentIdentifier}
               </p>
             </div>
             <div>
-              <p className="text-xs text-[#5E5773]">Dosen / Guru Pembimbing</p>
+              <p className="text-xs text-[#5E5773]">Dosen Pembimbing</p>
               <p className="font-semibold text-[#1F1B2E]">{record.advisorName}</p>
               <p className="text-xs text-[#5E5773]">{record.mode}</p>
             </div>
@@ -448,3 +448,155 @@ export function DetailModal({ record, onClose }: DetailModalProps) {
     </div>
   );
 }
+
+interface ChangePasswordModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+export function ChangePasswordModal({ open, onClose }: ChangePasswordModalProps) {
+  const { currentUser, changeOwnPassword } = useKonsulink();
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setShowPasswords(false);
+      setError(null);
+    }
+  }, [open]);
+
+  if (!open || !currentUser) return null;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (newPassword !== confirmPassword) {
+      setError('Konfirmasi kata sandi baru tidak cocok.');
+      return;
+    }
+    const res = changeOwnPassword(oldPassword, newPassword);
+    if (!res.ok && res.error) {
+      setError(res.error);
+      return;
+    }
+    onClose();
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="change-password-title"
+      className="fixed inset-0 z-50 bg-[#1F1B2E]/40 backdrop-blur-[2px] flex items-center justify-center p-4"
+    >
+      <div className="bg-white border border-[#E5DFF2] rounded-xl w-full max-w-md p-5 sm:p-6 shadow-xl">
+        <div className="flex items-start justify-between gap-4 pb-3 border-b border-[#ECE7F5]">
+          <div className="flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-[#734EC4]" />
+            <h3 id="change-password-title" className="font-display font-bold text-lg text-[#1F1B2E]">
+              Ubah Kata Sandi Akun
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup"
+            className="p-1.5 rounded-lg text-[#5E5773] hover:bg-[#F3F0FA]"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          <p className="text-xs text-[#5E5773]">
+            Akun: <strong className="text-[#1F1B2E]">{currentUser.name}</strong> (
+            <span className="font-mono">{currentUser.identifier}</span>)
+          </p>
+
+          {error && (
+            <div className="p-3 rounded-lg bg-[#FFF1F2] border border-[#FECDD3] text-xs text-[#BE123C]">
+              {error}
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-medium text-[#1F1B2E] mb-1.5">
+              Kata Sandi Lama *
+            </label>
+            <input
+              type={showPasswords ? 'text' : 'password'}
+              required
+              value={oldPassword}
+              onChange={(e) => setOldPassword(e.target.value)}
+              placeholder="Masukkan sandi saat ini"
+              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#E1D7F5] focus:outline-none focus:border-[#734EC4]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-[#1F1B2E] mb-1.5">
+              Kata Sandi Baru (min. 4 karakter) *
+            </label>
+            <input
+              type={showPasswords ? 'text' : 'password'}
+              required
+              minLength={4}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Masukkan sandi baru"
+              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#E1D7F5] focus:outline-none focus:border-[#734EC4]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-[#1F1B2E] mb-1.5">
+              Ulangi Kata Sandi Baru *
+            </label>
+            <input
+              type={showPasswords ? 'text' : 'password'}
+              required
+              minLength={4}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Ketik ulang sandi baru"
+              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#E1D7F5] focus:outline-none focus:border-[#734EC4]"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowPasswords((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5D3DA6] hover:underline"
+          >
+            {showPasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            <span>{showPasswords ? 'Sembunyikan sandi' : 'Tampilkan sandi'}</span>
+          </button>
+
+          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#ECE7F5]">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-xs sm:text-sm font-medium text-[#5E5773] rounded-lg border border-[#E5DFF2] min-h-[40px]"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="px-5 py-2 text-xs sm:text-sm font-medium text-white bg-[#734EC4] hover:bg-[#5D3DA6] rounded-lg min-h-[40px]"
+            >
+              Simpan Sandi Baru
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+

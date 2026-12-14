@@ -221,15 +221,15 @@ export function ApprovalView() {
         )}
       </section>
 
-      {/* Bagian 2: Pengaturan Ketersediaan Jadwal Dosen/Guru */}
+      {/* Bagian 2: Pengaturan Ketersediaan Jadwal Dosen */}
       <section className="bg-white border border-[#E5DFF2] rounded-xl p-5 sm:p-6">
         <div className="pb-4 border-b border-[#ECE7F5]">
           <h3 className="font-display font-bold text-base sm:text-lg text-[#1F1B2E]">
             Atur Ketersediaan Jadwal Bimbingan Saya
           </h3>
           <p className="text-xs text-[#5E5773] mt-0.5">
-            Mahasiswa/siswa hanya dapat mengajukan bimbingan pada hari, jam (WIB), dan tanggal
-            yang Anda aktifkan di sini.
+            Mahasiswa hanya dapat mengajukan bimbingan pada hari, jam (WIB), dan tanggal yang Anda
+            aktifkan di sini.
           </p>
         </div>
 

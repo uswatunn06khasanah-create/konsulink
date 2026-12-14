@@ -1,18 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Bell,
   CalendarDays,
   CheckSquare,
   FilePlus2,
   History,
+  KeyRound,
   LayoutDashboard,
   LogOut,
-  RefreshCw,
   Shield,
   X,
 } from 'lucide-react';
 import { useKonsulink } from '../context/KonsulinkContext';
 import { NavigationTab } from '../types/konsulink';
+import { ChangePasswordModal } from './ActionModals';
 import { Avatar } from './Avatar';
 
 interface SidebarProps {
@@ -24,13 +25,12 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   const {
     db,
     currentUser,
-    isAdminSession,
     activeTab,
     setActiveTab,
-    switchRoleAsAdmin,
-    returnToAdmin,
     logout,
   } = useKonsulink();
+
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
 
   if (!currentUser) return null;
 
@@ -84,8 +84,8 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
     currentUser.role === 'admin'
       ? 'Admin'
       : currentUser.role === 'dosen'
-        ? 'Dosen / Guru'
-        : 'Mahasiswa / Siswa';
+        ? 'Dosen'
+        : 'Mahasiswa';
 
   const handleNavClick = (tab: NavigationTab) => {
     setActiveTab(tab);
@@ -148,76 +148,6 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           );
         })}
 
-        {/* Fitur Keluar-Masuk Peran Khusus Admin */}
-        {isAdminSession && (
-          <div className="pt-4 mt-4 border-t border-[#ECE7F5] space-y-2 px-1">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-semibold text-[#5E5773] flex items-center gap-1.5">
-                <RefreshCw className="w-3 h-3 text-[#734EC4]" />
-                <span>Masuk / Keluar Peran</span>
-              </p>
-            </div>
-
-            {currentUser.role !== 'admin' && (
-              <button
-                type="button"
-                onClick={() => {
-                  returnToAdmin();
-                  onCloseMobile();
-                }}
-                className="w-full px-3 py-2 text-xs font-medium text-white bg-[#734EC4] hover:bg-[#5D3DA6] rounded-lg transition-colors text-left"
-              >
-                Kembali ke Mode Admin
-              </button>
-            )}
-
-            <label className="block">
-              <span className="sr-only">Pilih akun peran lain</span>
-              <select
-                value={currentUser.id}
-                onChange={(e) => {
-                  const targetId = e.target.value;
-                  const target = db.users.find((u) => u.id === targetId);
-                  if (target?.role === 'admin') {
-                    returnToAdmin();
-                  } else {
-                    switchRoleAsAdmin(targetId);
-                  }
-                  onCloseMobile();
-                }}
-                className="w-full px-2.5 py-2 text-xs rounded-lg border border-[#E1D7F5] bg-[#FAF9FC] text-[#1F1B2E] focus:outline-none focus:border-[#734EC4]"
-              >
-                <optgroup label="Administrator">
-                  {db.users
-                    .filter((u) => u.role === 'admin')
-                    .map((u) => (
-                      <option key={u.id} value={u.id}>
-                        Admin — {u.name}
-                      </option>
-                    ))}
-                </optgroup>
-                <optgroup label="Masuk Sebagai Dosen / Guru">
-                  {db.users
-                    .filter((u) => u.role === 'dosen')
-                    .map((u) => (
-                      <option key={u.id} value={u.id}>
-                        Dosen — {u.name}
-                      </option>
-                    ))}
-                </optgroup>
-                <optgroup label="Masuk Sebagai Mahasiswa / Siswa">
-                  {db.users
-                    .filter((u) => u.role === 'mahasiswa')
-                    .map((u) => (
-                      <option key={u.id} value={u.id}>
-                        Mhs — {u.name} ({u.identifier})
-                      </option>
-                    ))}
-                </optgroup>
-              </select>
-            </label>
-          </div>
-        )}
       </nav>
 
       {/* Profil Pengguna & Tombol Keluar */}
@@ -234,14 +164,25 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={logout}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-[#5E5773] hover:text-[#BE123C] bg-white hover:bg-[#FFF1F2] border border-[#E5DFF2] rounded-lg transition-colors min-h-[38px]"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          <span>Keluar / Ganti Akun</span>
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setChangePasswordOpen(true)}
+            className="flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium text-[#5D3DA6] bg-white hover:bg-[#F3F0FA] border border-[#E5DFF2] rounded-lg transition-colors min-h-[38px]"
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            <span>Ubah Sandi</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={logout}
+            className="flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium text-[#5E5773] hover:text-[#BE123C] bg-white hover:bg-[#FFF1F2] border border-[#E5DFF2] rounded-lg transition-colors min-h-[38px]"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Keluar</span>
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -262,6 +203,11 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           <div className="relative z-10 h-full">{sidebarContent}</div>
         </div>
       )}
+
+      <ChangePasswordModal
+        open={changePasswordOpen}
+        onClose={() => setChangePasswordOpen(false)}
+      />
     </>
   );
 }

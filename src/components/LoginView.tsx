@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  Eye,
+  EyeOff,
   GraduationCap,
+  Lock,
   ShieldCheck,
   UserCheck,
   UserPlus,
@@ -24,20 +27,38 @@ export function LoginView() {
   const [selectedRole, setSelectedRole] = useState<UserRole>('mahasiswa');
   const [authMode, setAuthMode] = useState<'masuk' | 'daftar'>('masuk');
   const [identifierInput, setIdentifierInput] = useState('');
+  const [manualPassword, setManualPassword] = useState('');
+  const [showManualPassword, setShowManualPassword] = useState(false);
+
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
+  const [accountPassword, setAccountPassword] = useState('');
+  const [showAccountPassword, setShowAccountPassword] = useState(false);
+
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // State form daftar mahasiswa/siswa baru
+  // State form daftar mahasiswa baru
   const [regName, setRegName] = useState('');
   const [regIdentifier, setRegIdentifier] = useState(() => getNextSuggestedNim());
   const [regDepartment, setRegDepartment] = useState('');
   const [regEmail, setRegEmail] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [showRegPassword, setShowRegPassword] = useState(false);
 
   const usersForSelectedRole = db.users.filter((u) => u.role === selectedRole);
 
   const handleManualLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    const res = loginByIdentifier(identifierInput, selectedRole);
+    const res = loginByIdentifier(identifierInput, manualPassword, selectedRole);
+    if (!res.ok && res.error) {
+      setErrorMsg(res.error);
+    }
+  };
+
+  const handleAccountPasswordLogin = (e: React.FormEvent, userId: string) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    const res = loginByUserId(userId, accountPassword);
     if (!res.ok && res.error) {
       setErrorMsg(res.error);
     }
@@ -51,6 +72,7 @@ export function LoginView() {
       identifier: regIdentifier,
       email: regEmail,
       department: regDepartment,
+      password: regPassword,
     });
     if (!res.ok && res.error) {
       setErrorMsg(res.error);
@@ -59,6 +81,9 @@ export function LoginView() {
 
   const handleRoleSwitch = (role: UserRole) => {
     setSelectedRole(role);
+    setSelectedAccountId(null);
+    setAccountPassword('');
+    setManualPassword('');
     setErrorMsg(null);
     if (role !== 'mahasiswa') {
       setAuthMode('masuk');
@@ -116,9 +141,9 @@ export function LoginView() {
                 {db.settings.slogan}
               </h1>
               <p className="text-sm sm:text-base text-[#5E5773] leading-relaxed max-w-prose">
-                Sistem informasi jadwal bimbingan dan konsultasi online antara mahasiswa atau siswa
-                dengan dosen atau guru pembimbing. Pilih waktu yang tersedia, pantau persetujuan,
-                dan simpan seluruh riwayat secara tertib dalam waktu WIB.
+                Sistem informasi jadwal bimbingan dan konsultasi online antara mahasiswa dengan
+                dosen pembimbing. Pilih waktu yang tersedia, pantau persetujuan, dan simpan seluruh
+                riwayat secara tertib dalam waktu WIB.
               </p>
             </div>
 
@@ -136,14 +161,14 @@ export function LoginView() {
                   <span>
                     Pilih tab <strong className="text-[#1F1B2E]">Daftar Baru</strong> di samping,
                     isi nama lengkap dan NIM (misal{' '}
-                    <span className="font-mono text-[#1F1B2E]">2530109061_04</span>) atau NIS.
+                    <span className="font-mono text-[#1F1B2E]">2530109061_04</span>).
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="font-mono font-semibold text-[#734EC4] shrink-0">02.</span>
                   <span>
-                    Pilih dosen/guru pembimbing, tulis topik, lalu pilih tanggal dan jam WIB yang
-                    masih tersedia.
+                    Pilih dosen pembimbing, tulis topik, lalu pilih tanggal dan jam WIB yang masih
+                    tersedia.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
@@ -194,7 +219,7 @@ export function LoginView() {
                       }`}
                     />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold whitespace-nowrap">Mahasiswa / Siswa</p>
+                      <p className="text-sm font-semibold whitespace-nowrap">Mahasiswa</p>
                       <p className="text-xs text-[#5E5773] truncate">Ajukan bimbingan</p>
                     </div>
                   </button>
@@ -214,7 +239,7 @@ export function LoginView() {
                       }`}
                     />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold whitespace-nowrap">Dosen / Guru</p>
+                      <p className="text-sm font-semibold whitespace-nowrap">Dosen</p>
                       <p className="text-xs text-[#5E5773] truncate">Setujui & atur jadwal</p>
                     </div>
                   </button>
@@ -241,7 +266,7 @@ export function LoginView() {
                 </div>
               </div>
 
-              {/* Sub-tab Masuk vs Daftar Baru (khusus Mahasiswa/Siswa) */}
+              {/* Sub-tab Masuk vs Daftar Baru (khusus Mahasiswa) */}
               {selectedRole === 'mahasiswa' && (
                 <div className="flex items-center gap-1 p-1 bg-[#F3F0FA] rounded-lg w-fit">
                   <button
@@ -287,13 +312,13 @@ export function LoginView() {
                 </div>
               )}
 
-              {/* Form Daftar Nama Mahasiswa/Siswa Baru */}
+              {/* Form Daftar Nama Mahasiswa Baru */}
               {selectedRole === 'mahasiswa' && authMode === 'daftar' ? (
                 <form onSubmit={handleRegister} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-medium text-[#1F1B2E] mb-1.5">
-                        Nama Lengkap Mahasiswa / Siswa *
+                        Nama Lengkap Mahasiswa *
                       </label>
                       <input
                         type="text"
@@ -306,14 +331,14 @@ export function LoginView() {
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-[#1F1B2E] mb-1.5">
-                        NIM / NIS *
+                        NIM *
                       </label>
                       <input
                         type="text"
                         required
                         value={regIdentifier}
                         onChange={(e) => setRegIdentifier(e.target.value)}
-                        placeholder="2530109061_04"
+                        placeholder="2530109061_06"
                         className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums rounded-lg border border-[#E1D7F5] bg-white focus:outline-none focus:border-[#734EC4] min-h-[42px]"
                       />
                       <p className="text-[11px] text-[#5E5773] mt-1">
@@ -326,14 +351,14 @@ export function LoginView() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-medium text-[#1F1B2E] mb-1.5">
-                        Program Studi / Kelas *
+                        Program Studi *
                       </label>
                       <input
                         type="text"
                         required
                         value={regDepartment}
                         onChange={(e) => setRegDepartment(e.target.value)}
-                        placeholder="Contoh: Sistem Informasi / XII IPA 1"
+                        placeholder="Contoh: Sistem Informasi — Semester 5"
                         className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#E1D7F5] bg-white focus:outline-none focus:border-[#734EC4] min-h-[42px]"
                       />
                     </div>
@@ -351,6 +376,35 @@ export function LoginView() {
                     </div>
                   </div>
 
+                  <div>
+                    <label className="block text-xs font-medium text-[#1F1B2E] mb-1.5">
+                      Buat Kata Sandi Akun *
+                    </label>
+                    <div className="relative max-w-sm">
+                      <input
+                        type={showRegPassword ? 'text' : 'password'}
+                        required
+                        minLength={4}
+                        value={regPassword}
+                        onChange={(e) => setRegPassword(e.target.value)}
+                        placeholder="Minimal 4 karakter"
+                        className="w-full pr-10 pl-3.5 py-2.5 text-sm rounded-lg border border-[#E1D7F5] bg-white focus:outline-none focus:border-[#734EC4] min-h-[42px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowRegPassword((v) => !v)}
+                        aria-label={showRegPassword ? 'Sembunyikan sandi' : 'Lihat sandi'}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#5E5773] hover:text-[#1F1B2E]"
+                      >
+                        {showRegPassword ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
                   <button
                     type="submit"
                     className="w-full sm:w-auto px-6 py-2.5 bg-[#734EC4] hover:bg-[#5D3DA6] text-white text-sm font-medium rounded-lg transition-colors inline-flex items-center justify-center gap-2 min-h-[44px]"
@@ -361,44 +415,65 @@ export function LoginView() {
                 </form>
               ) : (
                 <div className="space-y-5">
-                  {/* Form masuk manual dengan NIM/NIS/NIP atau Email */}
+                  {/* Form masuk manual dengan NIM/NIP atau Email + Sandi */}
                   <form onSubmit={handleManualLogin} className="space-y-3">
                     <label className="block text-xs font-medium text-[#1F1B2E]">
                       {selectedRole === 'mahasiswa'
-                        ? 'Masuk dengan NIM / NIS atau Nama Lengkap'
+                        ? 'Masuk dengan NIM atau Nama Lengkap & Sandi'
                         : selectedRole === 'dosen'
-                          ? 'Masuk dengan NIP atau Email Pembimbing'
-                          : 'Masuk dengan ID Admin atau Email'}
+                          ? 'Masuk dengan NIP atau Email Dosen & Sandi'
+                          : 'Masuk dengan ID Admin atau Email & Sandi'}
                     </label>
-                    <div className="flex flex-col sm:flex-row gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                       <input
                         type="text"
                         value={identifierInput}
                         onChange={(e) => setIdentifierInput(e.target.value)}
                         placeholder={
                           selectedRole === 'mahasiswa'
-                            ? 'Contoh: 2530109061_01'
+                            ? 'NIM / Nama (cth: 2530109061_01)'
                             : selectedRole === 'dosen'
-                              ? 'Contoh: sari.wahyuni@kampus.ac.id'
-                              : 'Contoh: ADMIN-01'
+                              ? 'Email (cth: sari.wahyuni@kampus.ac.id)'
+                              : 'ID Admin (cth: ADMIN-01)'
                         }
-                        className="flex-1 px-3.5 py-2.5 text-sm rounded-lg border border-[#E1D7F5] bg-white focus:outline-none focus:border-[#734EC4] min-h-[44px]"
+                        className="sm:col-span-6 px-3.5 py-2.5 text-sm rounded-lg border border-[#E1D7F5] bg-white focus:outline-none focus:border-[#734EC4] min-h-[44px]"
                       />
+                      <div className="sm:col-span-4 relative">
+                        <input
+                          type={showManualPassword ? 'text' : 'password'}
+                          value={manualPassword}
+                          onChange={(e) => setManualPassword(e.target.value)}
+                          placeholder="Kata sandi"
+                          className="w-full pl-3.5 pr-9 py-2.5 text-sm rounded-lg border border-[#E1D7F5] bg-white focus:outline-none focus:border-[#734EC4] min-h-[44px]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowManualPassword((v) => !v)}
+                          aria-label={showManualPassword ? 'Sembunyikan sandi' : 'Lihat sandi'}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#5E5773] hover:text-[#1F1B2E]"
+                        >
+                          {showManualPassword ? (
+                            <EyeOff className="w-4 h-4" />
+                          ) : (
+                            <Eye className="w-4 h-4" />
+                          )}
+                        </button>
+                      </div>
                       <button
                         type="submit"
-                        className="px-5 py-2.5 bg-[#734EC4] hover:bg-[#5D3DA6] text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+                        className="sm:col-span-2 px-4 py-2.5 bg-[#734EC4] hover:bg-[#5D3DA6] text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
                       >
                         Masuk
                       </button>
                     </div>
                   </form>
 
-                  {/* Pilihan cepat akun terdaftar untuk peran ini */}
+                  {/* Pilihan akun terdaftar dengan verifikasi kata sandi */}
                   <div className="pt-4 border-t border-[#ECE7F5]">
-                    <div className="flex items-center justify-between mb-3">
-                      <p className="text-xs font-medium text-[#5E5773] flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                      <p className="text-xs font-medium text-[#1F1B2E] flex items-center gap-1.5">
                         <Users className="w-3.5 h-3.5 text-[#734EC4]" />
-                        <span>Atau pilih akun tersedia (masuk 1 klik):</span>
+                        <span>Atau pilih akun tersedia (masukkan sandi):</span>
                       </p>
                       <span className="text-xs font-mono tabular-nums text-[#5E5773]">
                         {usersForSelectedRole.length} akun
@@ -406,32 +481,95 @@ export function LoginView() {
                     </div>
 
                     <div className="grid grid-cols-1 gap-2">
-                      {usersForSelectedRole.map((user) => (
-                        <button
-                          key={user.id}
-                          type="button"
-                          onClick={() => loginByUserId(user.id)}
-                          className="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-[#E5DFF2] bg-[#FAF9FC] hover:bg-[#F3F0FA] hover:border-[#CBB8ED] transition-colors text-left min-h-[56px]"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <Avatar name={user.name} src={user.avatarUrl} size="md" />
-                            <div className="min-w-0">
-                              <p className="text-sm font-semibold text-[#1F1B2E] truncate">
-                                {user.name}
-                              </p>
-                              <p className="text-xs text-[#5E5773] truncate">
-                                <span className="font-mono tabular-nums">{user.identifier}</span>
-                                {' · '}
-                                <span>{user.department}</span>
-                              </p>
-                            </div>
+                      {usersForSelectedRole.map((user) => {
+                        const isExpanded = selectedAccountId === user.id;
+
+                        return (
+                          <div
+                            key={user.id}
+                            className={`rounded-xl border transition-colors ${
+                              isExpanded
+                                ? 'border-[#734EC4] bg-[#F7F4FC]'
+                                : 'border-[#E5DFF2] bg-[#FAF9FC] hover:bg-[#F3F0FA] hover:border-[#CBB8ED]'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isExpanded) {
+                                  setSelectedAccountId(null);
+                                  setAccountPassword('');
+                                  setErrorMsg(null);
+                                } else {
+                                  setSelectedAccountId(user.id);
+                                  setAccountPassword('');
+                                  setShowAccountPassword(false);
+                                  setErrorMsg(null);
+                                }
+                              }}
+                              className="w-full flex items-center justify-between gap-3 p-3 text-left min-h-[56px]"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <Avatar name={user.name} src={user.avatarUrl} size="md" />
+                                <div className="min-w-0">
+                                  <p className="text-sm font-semibold text-[#1F1B2E] truncate">
+                                    {user.name}
+                                  </p>
+                                  <p className="text-xs text-[#5E5773] truncate">
+                                    <span className="font-mono tabular-nums">{user.identifier}</span>
+                                    {' · '}
+                                    <span>{user.department}</span>
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="text-xs font-medium text-[#734EC4] whitespace-nowrap shrink-0 inline-flex items-center gap-1">
+                                <Lock className="w-3.5 h-3.5" />
+                                <span>{isExpanded ? 'Tutup' : 'Pilih Akun'}</span>
+                              </span>
+                            </button>
+
+                            {isExpanded && (
+                              <form
+                                onSubmit={(e) => handleAccountPasswordLogin(e, user.id)}
+                                className="px-3 pb-3 pt-1 flex flex-col sm:flex-row gap-2"
+                              >
+                                <div className="relative flex-1">
+                                  <input
+                                    type={showAccountPassword ? 'text' : 'password'}
+                                    required
+                                    autoFocus
+                                    value={accountPassword}
+                                    onChange={(e) => setAccountPassword(e.target.value)}
+                                    placeholder={`Masukkan sandi untuk ${user.name}...`}
+                                    className="w-full pl-3.5 pr-9 py-2 text-sm rounded-lg border border-[#CBB8ED] bg-white focus:outline-none focus:border-[#734EC4] min-h-[40px]"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => setShowAccountPassword((v) => !v)}
+                                    aria-label={
+                                      showAccountPassword ? 'Sembunyikan sandi' : 'Lihat sandi'
+                                    }
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#5E5773] hover:text-[#1F1B2E]"
+                                  >
+                                    {showAccountPassword ? (
+                                      <EyeOff className="w-4 h-4" />
+                                    ) : (
+                                      <Eye className="w-4 h-4" />
+                                    )}
+                                  </button>
+                                </div>
+                                <button
+                                  type="submit"
+                                  className="px-4 py-2 bg-[#734EC4] hover:bg-[#5D3DA6] text-white text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[40px]"
+                                >
+                                  <span>Masuk</span>
+                                  <ArrowRight className="w-3.5 h-3.5" />
+                                </button>
+                              </form>
+                            )}
                           </div>
-                          <span className="text-xs font-medium text-[#734EC4] whitespace-nowrap shrink-0 inline-flex items-center gap-1">
-                            <span>Masuk</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </span>
-                        </button>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 </div>

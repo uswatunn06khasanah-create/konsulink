@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { createInitialDatabase } from '../data/seedData';
+import { DEFAULT_USER_PASSWORD, createInitialDatabase } from '../data/seedData';
 import {
   AdvisorAvailability,
   AppNotification,
@@ -19,6 +19,7 @@ import {
   isPastDateWib,
   isPastSlotWib,
 } from '../utils/dateWib';
+import { hashPassword, verifyPassword } from '../utils/passwordHash';
 
 const STORAGE_DB_KEY = 'konsulink_database_v1';
 const STORAGE_SESSION_KEY = 'konsulink_session_v1';
@@ -48,6 +49,7 @@ interface RegisterStudentInput {
   identifier: string;
   email: string;
   department: string;
+  password: string;
 }
 
 interface KonsulinkContextValue {
@@ -58,9 +60,10 @@ interface KonsulinkContextValue {
   setActiveTab: (tab: NavigationTab) => void;
   toasts: ToastMessage[];
   dismissToast: (id: string) => void;
-  loginByUserId: (userId: string) => void;
-  loginByIdentifier: (identifierOrEmail: string, role: UserRole) => ActionResult;
+  loginByUserId: (userId: string, password: string) => ActionResult;
+  loginByIdentifier: (identifierOrEmail: string, password: string, role: UserRole) => ActionResult;
   registerStudent: (input: RegisterStudentInput) => ActionResult;
+  changeOwnPassword: (oldPassword: string, newPassword: string) => ActionResult;
   logout: () => void;
   switchRoleAsAdmin: (targetUserId: string) => void;
   returnToAdmin: () => void;
@@ -84,8 +87,11 @@ interface KonsulinkContextValue {
   ) => ActionResult;
   cancelConsultation: (consultationId: string) => ActionResult;
   updateAdvisorAvailability: (advisorId: string, availability: AdvisorAvailability) => void;
-  adminAddUser: (user: Omit<UserAccount, 'id'>) => ActionResult;
-  adminUpdateUser: (userId: string, patch: Partial<Omit<UserAccount, 'id'>>) => ActionResult;
+  adminAddUser: (user: Omit<UserAccount, 'id' | 'passwordHash'> & { password?: string }) => ActionResult;
+  adminUpdateUser: (
+    userId: string,
+    patch: Partial<Omit<UserAccount, 'id' | 'passwordHash'>> & { password?: string }
+  ) => ActionResult;
   adminDeleteUser: (userId: string) => ActionResult;
   adminUpdateSettings: (settings: AppSettings) => void;
   markNotificationRead: (notificationId: string) => void;
@@ -110,43 +116,81 @@ function loadDatabase(): KonsulinkDatabase {
       return seeded;
     }
 
-    // Pastikan foto profil berkerudung & penambahan mahasiswi baru tersinkronisasi pada data tersimpan
+    const defaultHash = hashPassword(DEFAULT_USER_PASSWORD);
+
+    // Pastikan foto profil berkerudung, sandi bawaan, & penambahan mahasiswi baru tersinkronisasi
     let migrated = false;
     const migratedUsers = parsed.users.map((u) => {
-      if (u.avatarUrl === '/src/assets/images/avatar_dosen_budi_1796791560098.jpg') {
+      let nextUser = u;
+      if (!nextUser.passwordHash) {
         migrated = true;
-        return {
-          ...u,
-          name: u.name === 'Budi Santoso, S.Pd., M.T.' ? 'Dra. Nurul Hidayah, M.T.' : u.name,
-          email: u.email === 'budi.santoso@kampus.ac.id' ? 'nurul.hidayah@kampus.ac.id' : u.email,
+        nextUser = { ...nextUser, passwordHash: defaultHash };
+      }
+      if (nextUser.avatarUrl === '/src/assets/images/avatar_dosen_budi_1796791560098.jpg') {
+        migrated = true;
+        nextUser = {
+          ...nextUser,
+          name:
+            nextUser.name === 'Budi Santoso, S.Pd., M.T.'
+              ? 'Dra. Nurul Hidayah, M.T.'
+              : nextUser.name,
+          email:
+            nextUser.email === 'budi.santoso@kampus.ac.id'
+              ? 'nurul.hidayah@kampus.ac.id'
+              : nextUser.email,
           avatarUrl: '/src/assets/images/avatar_dosen_nurul_1796792381193.jpg',
         };
       }
-      if (u.avatarUrl === '/src/assets/images/avatar_dosen_ratna_1796791560197.jpg') {
+      if (nextUser.avatarUrl === '/src/assets/images/avatar_dosen_ratna_1796791560197.jpg') {
         migrated = true;
-        return {
-          ...u,
+        nextUser = {
+          ...nextUser,
           avatarUrl: '/src/assets/images/avatar_dosen_ratna_hijab_1796792380467.jpg',
         };
       }
       if (
-        u.id === 'mhs-1' &&
-        u.avatarUrl === '/src/assets/images/avatar_mahasiswa_nadia_1796791559951.jpg'
+        nextUser.id === 'mhs-1' &&
+        nextUser.avatarUrl === '/src/assets/images/avatar_mahasiswa_nadia_1796791559951.jpg'
       ) {
         migrated = true;
-        return {
-          ...u,
+        nextUser = {
+          ...nextUser,
           avatarUrl: '/src/assets/images/avatar_mahasiswa_nadia_hijab_1796792627196.jpg',
         };
       }
-      if (u.id === 'mhs-3' && !u.avatarUrl) {
+      if (nextUser.id === 'mhs-3' && !nextUser.avatarUrl) {
         migrated = true;
-        return {
-          ...u,
+        nextUser = {
+          ...nextUser,
           avatarUrl: '/src/assets/images/avatar_mahasiswa_aulia_hijab_1796792628374.jpg',
         };
       }
-      return u;
+      if (
+        nextUser.id === 'mhs-3' &&
+        (nextUser.email === 'aulia.2530109061_03@sekolah.sch.id' ||
+          nextUser.department.includes('Siswa'))
+      ) {
+        migrated = true;
+        nextUser = {
+          ...nextUser,
+          email: 'aulia.2530109061_03@kampus.ac.id',
+          department: 'Teknik Informatika — Semester 5',
+        };
+      }
+      if (
+        nextUser.id === 'dsn-3' &&
+        (nextUser.email === 'ratna.dewi@sekolah.sch.id' ||
+          nextUser.specialization?.includes('Siswa'))
+      ) {
+        migrated = true;
+        nextUser = {
+          ...nextUser,
+          email: 'ratna.dewi@kampus.ac.id',
+          department: 'Prodi Bimbingan Akademik',
+          specialization: 'Konsultasi Akademik Mahasiswa, Perencanaan Studi & Konseling',
+        };
+      }
+      return nextUser;
     });
 
     const hasHalwa = migratedUsers.some(
@@ -162,6 +206,7 @@ function loadDatabase(): KonsulinkDatabase {
         email: 'halwa.2530109061_04@kampus.ac.id',
         department: 'Sistem Informasi — Semester 5',
         avatarUrl: '/src/assets/images/avatar_mahasiswa_halwa_cadar_1796792627527.jpg',
+        passwordHash: defaultHash,
       });
     }
 
@@ -178,16 +223,26 @@ function loadDatabase(): KonsulinkDatabase {
         email: 'amelia.2530109061_05@kampus.ac.id',
         department: 'Pendidikan Agama & Konseling — Semester 3',
         avatarUrl: '/src/assets/images/avatar_mahasiswa_amelia_hijab_1796792627932.jpg',
+        passwordHash: defaultHash,
       });
     }
 
-    const migratedConsultations = migrated
-      ? parsed.consultations.map((c) =>
-          c.advisorName === 'Budi Santoso, S.Pd., M.T.'
-            ? { ...c, advisorName: 'Dra. Nurul Hidayah, M.T.' }
-            : c
-        )
-      : parsed.consultations;
+    const migratedConsultations = parsed.consultations.map((c) => {
+      let next = c;
+      if (next.advisorName === 'Budi Santoso, S.Pd., M.T.') {
+        migrated = true;
+        next = { ...next, advisorName: 'Dra. Nurul Hidayah, M.T.' };
+      }
+      if (next.id === 'kon-104' && next.topic.includes('SNBP')) {
+        migrated = true;
+        next = {
+          ...next,
+          topic: 'Konsultasi Perencanaan Studi & Peminatan Akademik',
+          notes: 'Membawa transkrip nilai semester 1 sampai 4.',
+        };
+      }
+      return next;
+    });
 
     if (migrated) {
       const updated = { ...parsed, users: migratedUsers, consultations: migratedConsultations };
@@ -279,24 +334,36 @@ export function KonsulinkProvider({ children }: { children: React.ReactNode }) {
   }, [currentUser, session.adminOriginUserId]);
 
   const loginByUserId = useCallback(
-    (userId: string) => {
+    (userId: string, password: string): ActionResult => {
       const target = db.users.find((u) => u.id === userId);
-      if (!target) return;
+      if (!target) {
+        return { ok: false, error: 'Akun tidak ditemukan.' };
+      }
+      if (!password.trim()) {
+        return { ok: false, error: 'Masukkan kata sandi akun terlebih dahulu.' };
+      }
+      if (!verifyPassword(password, target.passwordHash)) {
+        return { ok: false, error: 'Kata sandi salah. Periksa kembali sandi akun Anda.' };
+      }
       persistSession({
         currentUserId: target.id,
         adminOriginUserId: target.role === 'admin' ? target.id : null,
       });
       setActiveTab('dashboard');
       pushToast(`Selamat datang, ${target.name}`, 'Berhasil masuk ke portal KONSULINK.', 'success');
+      return { ok: true };
     },
     [db.users, persistSession, pushToast]
   );
 
   const loginByIdentifier = useCallback(
-    (identifierOrEmail: string, role: UserRole): ActionResult => {
+    (identifierOrEmail: string, password: string, role: UserRole): ActionResult => {
       const needle = identifierOrEmail.trim().toLowerCase();
       if (!needle) {
-        return { ok: false, error: 'Mohon masukkan NIM/NIS/NIP atau email yang terdaftar.' };
+        return { ok: false, error: 'Mohon masukkan NIM/NIP atau email yang terdaftar.' };
+      }
+      if (!password.trim()) {
+        return { ok: false, error: 'Mohon masukkan kata sandi akun Anda.' };
       }
       const match = db.users.find(
         (u) =>
@@ -310,9 +377,12 @@ export function KonsulinkProvider({ children }: { children: React.ReactNode }) {
           ok: false,
           error:
             role === 'mahasiswa'
-              ? 'Akun mahasiswa/siswa tidak ditemukan. Silakan daftar nama terlebih dahulu di tab Daftar Baru.'
+              ? 'Akun mahasiswa tidak ditemukan. Silakan daftar nama terlebih dahulu di tab Daftar Baru.'
               : 'Akun tidak ditemukan untuk peran yang dipilih. Periksa kembali identitas Anda.',
         };
+      }
+      if (!verifyPassword(password, match.passwordHash)) {
+        return { ok: false, error: 'Kata sandi tidak sesuai. Silakan coba lagi.' };
       }
       persistSession({
         currentUserId: match.id,
@@ -345,9 +415,13 @@ export function KonsulinkProvider({ children }: { children: React.ReactNode }) {
       const identifier = input.identifier.trim();
       const email = input.email.trim();
       const department = input.department.trim();
+      const password = input.password;
 
       if (!name || !identifier || !department) {
-        return { ok: false, error: 'Nama lengkap, NIM/NIS, dan kelas/prodi wajib diisi.' };
+        return { ok: false, error: 'Nama lengkap, NIM, dan program studi wajib diisi.' };
+      }
+      if (!password || password.trim().length < 4) {
+        return { ok: false, error: 'Buat kata sandi minimal 4 karakter untuk keamanan akun Anda.' };
       }
 
       const duplicate = db.users.some(
@@ -356,7 +430,7 @@ export function KonsulinkProvider({ children }: { children: React.ReactNode }) {
       if (duplicate) {
         return {
           ok: false,
-          error: `NIM/NIS ${identifier} sudah terdaftar. Gunakan menu Masuk atau pakai nomor akhir lain.`,
+          error: `NIM ${identifier} sudah terdaftar. Gunakan menu Masuk atau pakai nomor akhir lain.`,
         };
       }
 
@@ -368,6 +442,7 @@ export function KonsulinkProvider({ children }: { children: React.ReactNode }) {
         identifier,
         email: email || `${identifier.toLowerCase()}@konsulink.id`,
         department,
+        passwordHash: hashPassword(password),
       };
 
       persistDb((prev) => ({
@@ -385,6 +460,30 @@ export function KonsulinkProvider({ children }: { children: React.ReactNode }) {
       return { ok: true };
     },
     [db.users, persistDb, persistSession, pushToast]
+  );
+
+  const changeOwnPassword = useCallback(
+    (oldPassword: string, newPassword: string): ActionResult => {
+      if (!currentUser) {
+        return { ok: false, error: 'Anda belum masuk ke akun.' };
+      }
+      if (!verifyPassword(oldPassword, currentUser.passwordHash)) {
+        return { ok: false, error: 'Kata sandi lama tidak sesuai.' };
+      }
+      if (!newPassword || newPassword.trim().length < 4) {
+        return { ok: false, error: 'Kata sandi baru minimal terdiri dari 4 karakter.' };
+      }
+      const nextHash = hashPassword(newPassword);
+      persistDb((prev) => ({
+        ...prev,
+        users: prev.users.map((u) =>
+          u.id === currentUser.id ? { ...u, passwordHash: nextHash } : u
+        ),
+      }));
+      pushToast('Sandi Diperbarui', 'Kata sandi akun Anda berhasil diubah.', 'success');
+      return { ok: true };
+    },
+    [currentUser, persistDb, pushToast]
   );
 
   const logout = useCallback(() => {
@@ -409,7 +508,7 @@ export function KonsulinkProvider({ children }: { children: React.ReactNode }) {
       setActiveTab('dashboard');
       pushToast(
         `Beralih ke ${target.name}`,
-        `Mode pratinjau peran ${target.role === 'admin' ? 'Admin' : target.role === 'dosen' ? 'Dosen/Guru' : 'Mahasiswa/Siswa'}.`,
+        `Mode pratinjau peran ${target.role === 'admin' ? 'Admin' : target.role === 'dosen' ? 'Dosen' : 'Mahasiswa'}.`,
         'info'
       );
     },
@@ -482,7 +581,7 @@ export function KonsulinkProvider({ children }: { children: React.ReactNode }) {
       }
       const topic = input.topic.trim();
       if (!input.advisorId || !topic || !input.date || !input.time) {
-        return { ok: false, error: 'Lengkapi dosen/guru pembimbing, topik, tanggal, dan jam WIB.' };
+        return { ok: false, error: 'Lengkapi dosen pembimbing, topik, tanggal, dan jam WIB.' };
       }
       if (isPastDateWib(input.date) || isPastSlotWib(input.date, input.time)) {
         return {
@@ -617,7 +716,7 @@ export function KonsulinkProvider({ children }: { children: React.ReactNode }) {
       if (!target) return { ok: false, error: 'Data pengajuan tidak ditemukan.' };
       const cleanReason = reason.trim();
       if (!cleanReason) {
-        return { ok: false, error: 'Mohon tuliskan alasan penolakan agar mahasiswa/siswa paham.' };
+        return { ok: false, error: 'Mohon tuliskan alasan penolakan agar mahasiswa memahami.' };
       }
 
       const now = new Date().toISOString();
@@ -789,24 +888,31 @@ export function KonsulinkProvider({ children }: { children: React.ReactNode }) {
   );
 
   const adminAddUser = useCallback(
-    (user: Omit<UserAccount, 'id'>): ActionResult => {
+    (user: Omit<UserAccount, 'id' | 'passwordHash'> & { password?: string }): ActionResult => {
       if (!user.name.trim() || !user.identifier.trim()) {
-        return { ok: false, error: 'Nama lengkap dan NIM/NIS/NIP wajib diisi.' };
+        return { ok: false, error: 'Nama lengkap dan NIM/NIP wajib diisi.' };
+      }
+      const rawPassword = user.password?.trim() || DEFAULT_USER_PASSWORD;
+      if (rawPassword.length < 4) {
+        return { ok: false, error: 'Kata sandi awal minimal 4 karakter.' };
       }
       const exists = db.users.some(
         (u) => u.identifier.toLowerCase() === user.identifier.trim().toLowerCase()
       );
       if (exists) {
-        return { ok: false, error: 'NIM/NIS/NIP tersebut sudah digunakan oleh akun lain.' };
+        return { ok: false, error: 'NIM/NIP tersebut sudah digunakan oleh akun lain.' };
       }
       const prefix = user.role === 'dosen' ? 'dsn' : user.role === 'admin' ? 'adm' : 'mhs';
       const newUser: UserAccount = {
-        ...user,
         id: `${prefix}-${Date.now()}`,
+        role: user.role,
         name: user.name.trim(),
         identifier: user.identifier.trim(),
         email: user.email.trim() || `${user.identifier.trim().toLowerCase()}@konsulink.id`,
         department: user.department.trim() || 'Umum',
+        specialization: user.specialization,
+        avatarUrl: user.avatarUrl,
+        passwordHash: hashPassword(rawPassword),
         availability:
           user.role === 'dosen'
             ? user.availability ?? {
@@ -825,20 +931,40 @@ export function KonsulinkProvider({ children }: { children: React.ReactNode }) {
   );
 
   const adminUpdateUser = useCallback(
-    (userId: string, patch: Partial<Omit<UserAccount, 'id'>>): ActionResult => {
+    (
+      userId: string,
+      patch: Partial<Omit<UserAccount, 'id' | 'passwordHash'>> & { password?: string }
+    ): ActionResult => {
+      const { password, ...restPatch } = patch;
+      let nextPasswordHash: string | undefined;
+      if (password && password.trim().length > 0) {
+        if (password.trim().length < 4) {
+          return { ok: false, error: 'Kata sandi baru minimal 4 karakter.' };
+        }
+        nextPasswordHash = hashPassword(password.trim());
+      }
+
       persistDb((prev) => ({
         ...prev,
-        users: prev.users.map((u) => (u.id === userId ? { ...u, ...patch } : u)),
+        users: prev.users.map((u) =>
+          u.id === userId
+            ? {
+                ...u,
+                ...restPatch,
+                ...(nextPasswordHash ? { passwordHash: nextPasswordHash } : {}),
+              }
+            : u
+        ),
         consultations: prev.consultations.map((c) => {
-          if (patch.name && c.studentId === userId) {
+          if (restPatch.name && c.studentId === userId) {
             return {
               ...c,
-              studentName: patch.name,
-              studentIdentifier: patch.identifier ?? c.studentIdentifier,
+              studentName: restPatch.name,
+              studentIdentifier: restPatch.identifier ?? c.studentIdentifier,
             };
           }
-          if (patch.name && c.advisorId === userId) {
-            return { ...c, advisorName: patch.name };
+          if (restPatch.name && c.advisorId === userId) {
+            return { ...c, advisorName: restPatch.name };
           }
           return c;
         }),
@@ -912,6 +1038,7 @@ export function KonsulinkProvider({ children }: { children: React.ReactNode }) {
     loginByUserId,
     loginByIdentifier,
     registerStudent,
+    changeOwnPassword,
     logout,
     switchRoleAsAdmin,
     returnToAdmin,

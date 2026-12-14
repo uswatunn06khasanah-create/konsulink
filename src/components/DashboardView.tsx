@@ -24,7 +24,6 @@ export function DashboardView() {
     setActiveTab,
     approveConsultation,
     cancelConsultation,
-    switchRoleAsAdmin,
   } = useKonsulink();
 
   const [rescheduleTarget, setRescheduleTarget] = useState<ConsultationRecord | null>(null);
@@ -61,7 +60,6 @@ export function DashboardView() {
   }, [scopedConsultations]);
 
   const advisors = db.users.filter((u) => u.role === 'dosen');
-  const students = db.users.filter((u) => u.role === 'mahasiswa');
 
   return (
     <div className="space-y-6">
@@ -80,7 +78,7 @@ export function DashboardView() {
             {currentUser.role === 'dosen' &&
               'Tinjau pengajuan bimbingan masuk, setujui atau jadwalkan ulang janji temu, dan atur ketersediaan jam konsultasi Anda.'}
             {currentUser.role === 'admin' &&
-              'Kelola daftar dosen, mahasiswa/siswa, seluruh jadwal konsultasi, atau beralih peran untuk memeriksa tampilan pengguna.'}
+              'Kelola daftar dosen, mahasiswa, seluruh jadwal konsultasi, serta pengaturan aplikasi KONSULINK.'}
           </p>
         </div>
 
@@ -196,8 +194,8 @@ export function DashboardView() {
             </p>
             <p className="text-xs text-[#5E5773] max-w-md mx-auto">
               {currentUser.role === 'mahasiswa'
-                ? 'Anda dapat langsung memilih dosen atau guru pembimbing dan menentukan jadwal konsultasi baru.'
-                : 'Pengajuan baru dari mahasiswa atau siswa akan muncul di daftar ini.'}
+                ? 'Anda dapat langsung memilih dosen pembimbing dan menentukan jadwal konsultasi baru.'
+                : 'Pengajuan baru dari mahasiswa akan muncul di daftar ini.'}
             </p>
             {currentUser.role === 'mahasiswa' && (
               <button
@@ -337,7 +335,7 @@ export function DashboardView() {
           <div className="flex items-center justify-between gap-4">
             <div>
               <h3 className="font-display font-semibold text-base text-[#1F1B2E]">
-                Daftar Dosen & Guru Pembimbing Tersedia
+                Daftar Dosen Pembimbing Tersedia
               </h3>
               <p className="text-xs text-[#5E5773]">
                 Periksa bidang bimbingan dan jam operasional WIB sebelum mengajukan janji temu.
@@ -374,74 +372,6 @@ export function DashboardView() {
                 </div>
               </div>
             ))}
-          </div>
-        </section>
-      )}
-
-      {currentUser.role === 'admin' && (
-        <section className="bg-white border border-[#E5DFF2] rounded-xl p-5 space-y-4">
-          <div>
-            <h3 className="font-display font-semibold text-base text-[#1F1B2E]">
-              Akses Cepat Masuk Sebagai Dosen atau Mahasiswa
-            </h3>
-            <p className="text-xs text-[#5E5773]">
-              Klik salah satu akun di bawah untuk mencoba alur persetujuan dosen atau pengajuan
-              mahasiswa, lalu kembali ke mode Admin kapan saja.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-[#5E5773]">Dosen / Guru Pembimbing</p>
-              {advisors.map((dsn) => (
-                <div
-                  key={dsn.id}
-                  className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[#E5DFF2] bg-[#FAF9FC]"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Avatar name={dsn.name} src={dsn.avatarUrl} size="sm" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[#1F1B2E] truncate">{dsn.name}</p>
-                      <p className="text-[11px] text-[#5E5773] truncate">{dsn.department}</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => switchRoleAsAdmin(dsn.id)}
-                    className="px-3 py-1.5 text-xs font-medium text-[#5D3DA6] bg-[#F3F0FA] hover:bg-[#E9E1F8] rounded-lg whitespace-nowrap shrink-0"
-                  >
-                    Masuk sebagai Dosen
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-[#5E5773]">Mahasiswa / Siswa</p>
-              {students.map((mhs) => (
-                <div
-                  key={mhs.id}
-                  className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[#E5DFF2] bg-[#FAF9FC]"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Avatar name={mhs.name} src={mhs.avatarUrl} size="sm" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[#1F1B2E] truncate">{mhs.name}</p>
-                      <p className="text-[11px] font-mono tabular-nums text-[#5E5773] truncate">
-                        {mhs.identifier}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => switchRoleAsAdmin(mhs.id)}
-                    className="px-3 py-1.5 text-xs font-medium text-[#5D3DA6] bg-[#F3F0FA] hover:bg-[#E9E1F8] rounded-lg whitespace-nowrap shrink-0"
-                  >
-                    Masuk sebagai Mahasiswa
-                  </button>
-                </div>
-              ))}
-            </div>
           </div>
         </section>
       )}

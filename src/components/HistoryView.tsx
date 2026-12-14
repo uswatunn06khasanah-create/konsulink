@@ -45,8 +45,8 @@ export function HistoryView() {
     const headers = [
       'Tanggal',
       'Jam (WIB)',
-      'Mahasiswa/Siswa',
-      'NIM/NIS',
+      'Mahasiswa',
+      'NIM',
       'Pembimbing',
       'Topik',
       'Metode',
@@ -149,7 +149,7 @@ export function HistoryView() {
                   <th className="py-3 pr-4">Waktu (WIB)</th>
                   <th className="py-3 pr-4">Topik Bimbingan</th>
                   <th className="py-3 pr-4">
-                    {currentUser.role === 'mahasiswa' ? 'Pembimbing' : 'Mahasiswa / Siswa'}
+                    {currentUser.role === 'mahasiswa' ? 'Dosen Pembimbing' : 'Mahasiswa'}
                   </th>
                   <th className="py-3 pr-4">Status</th>
                   <th className="py-3 text-right">Aksi</th>

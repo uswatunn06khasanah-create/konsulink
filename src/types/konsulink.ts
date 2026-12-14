@@ -31,13 +31,15 @@ export interface UserAccount {
   id: string;
   role: UserRole;
   name: string;
-  /** NIM (misal 2530109061_01), NIS, atau NIP */
+  /** NIM (misal 2530109061_01) atau NIP */
   identifier: string;
   email: string;
   department: string;
   specialization?: string;
   avatarUrl?: string;
   availability?: AdvisorAvailability;
+  /** Hash sandi akun (SHA-256 tersalt) */
+  passwordHash: string;
 }
 
 export interface ConsultationRecord {
